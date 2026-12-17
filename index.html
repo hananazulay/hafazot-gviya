@@ -85,6 +85,7 @@ header p{margin:0;color:var(--mut)}
 <button data-f="all" aria-pressed="true">הכל</button>
 <button data-f="open" aria-pressed="false">פתוחים</button>
 <button data-f="done" aria-pressed="false">סגורים</button>
+<button data-f="esc" aria-pressed="false" id="fEsc">להנהלה</button>
 </div>
 <select id="sort" aria-label="מיון">
 <option value="rep">סדר הדוח</option>
@@ -118,6 +119,10 @@ tr.ld td:not(:first-child){text-decoration:line-through;opacity:.5}
 .act button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .act button[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
 .act button.has{border-color:var(--ink);font-weight:600}
+.act a.dial{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ok);color:var(--ok);border-radius:999px;padding:0 12px;min-height:36px;font-size:14px;font-weight:600;text-decoration:none}
+.act a.dial svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.act button[data-a=esc][aria-pressed=true]{background:var(--neg);border-color:var(--neg);color:#fff}
+li.c.esc{background:light-dark(#fdecea,#2a1715);box-shadow:inset -4px 0 0 var(--neg);padding-inline:8px}
 .np{margin:4px 0 0;font-size:14px;color:var(--mut);white-space:pre-wrap;overflow-wrap:anywhere}
 .nt{margin:0 54px 10px 0}
 .nt textarea{width:100%;min-height:80px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
@@ -170,11 +175,13 @@ function apply(j){
     });
     $('asof').textContent=j.asOf;$('cnt').textContent=D.length+' לקוחות';
   }
+  let changed=!sameVer;
   if(!busy){
-    marks={};(j.marks||[]).forEach(k=>marks[k]=1);
-    info={};Object.entries(j.info||{}).forEach(([k,v])=>info[k]=v);
+    const m={};(j.marks||[]).forEach(k=>m[k]=1);const inf=j.info||{};
+    if(JSON.stringify(m)!==JSON.stringify(marks)||JSON.stringify(inf)!==JSON.stringify(info))changed=true;
+    marks=m;info={...inf};
   }
-  if(!sameVer)build();else render();
+  if(!sameVer)build();else if(changed)render();
 }
 async function refresh(){
   if(!PIN)return;
@@ -184,13 +191,15 @@ async function refresh(){
 
 function rowHTML(c){
   const ph=c.ph?`<span>${esc(c.ph)}</span>`:'';
+  const mm=String(c.ph||'').match(/0[\d-]{8,13}/),dg=mm?mm[0].replace(/\D/g,''):'',tel=dg.length>=9&&dg.length<=10?dg:'';
   const old=c.old>0?`<span class="${c.old>180?'old':''}">החוב הוותיק: ${c.old} ימים</span>`:'';
   const rows=c.l.map(x=>`<tr data-k="${esc(x.k)}"><td><input type="checkbox" aria-label="בוצע ${esc(x[1])}"></td><td class="num">${esc(x[0])}</td><td>${esc(TYPES[x[2]]||x[2])}</td><td class="num">${esc(x[1])}</td><td class="num">${fmt(x[3])}</td></tr>`).join('');
   return `<li class="c" data-id="${esc(c.id)}">
 <div class="row"><input type="checkbox" class="cc" id="ck-${esc(c.id)}" aria-label="סיימתי עם ${esc(c.n)}">
 <div><label for="ck-${esc(c.id)}"><div class="nm">${esc(c.n)}</div><div class="meta"><span>חשבון ${esc(c.id)}</span>${ph}${old}</div></label>
-<div class="act"><button type="button" data-a="call" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg><span>סימון שיחה</span></button>
-<button type="button" data-a="note" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>הערות</span></button></div>
+<div class="act">${tel?`<a class="dial" href="tel:${tel}"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg><span>חיוג</span></a>`:''}<button type="button" data-a="call" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg><span>סימון שיחה</span></button>
+<button type="button" data-a="note" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>הערות</span></button>
+<button type="button" data-a="esc" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 22V4"/><path d="M4 4h13l-2 4 2 4H4"/></svg><span>להעביר להנהלה</span></button></div>
 <p class="np" hidden></p></div>
 <div class="amt"><span class="num rem"></span><small class="num of"></small></div></div>
 <div class="nt" hidden><textarea aria-label="הערות על ${esc(c.n)}" placeholder="למשל: הבטיח לשלם ביום ראשון"></textarea><small>נשמר אוטומטית</small></div>
@@ -214,7 +223,7 @@ function render(){
     if(c.allDone)custDone++;else openN++;
   });
   const order=[...D].sort((a,b)=>sortBy==='amt'?b.rem-a.rem:sortBy==='age'?b.old-a.old:a.i-b.i);
-  let shown=0;const list=$('list');
+  let shown=0,escN=0;const list=$('list');
   order.forEach(c=>{
     const li=items.get(String(c.id));if(!li)return;
     li.classList.toggle('is-done',c.allDone);li.classList.toggle('neg',c.rem<0);
@@ -223,16 +232,19 @@ function render(){
     li.querySelector('.of').textContent=c.some?'מתוך '+fmt(c.t):(c.rem<0?'יתרת זכות':'');
     const inf=info[ikey(c.id)]||{},cb=li.querySelector('[data-a=call]'),nb=li.querySelector('[data-a=note]'),ta=li.querySelector('textarea'),np=li.querySelector('.np');
     cb.setAttribute('aria-pressed',!!inf.called);cb.querySelector('span').textContent=inf.called?'התקשרתי'+(inf.calledAt?' · '+new Date(inf.calledAt).toLocaleDateString('he-IL',{day:'2-digit',month:'2-digit'}):''):'סמן שיחה';
+    const eb=li.querySelector('[data-a=esc]');eb.setAttribute('aria-pressed',!!inf.escalated);eb.querySelector('span').textContent=inf.escalated?'הועבר להנהלה'+(inf.escalatedAt?' · '+new Date(inf.escalatedAt).toLocaleDateString('he-IL',{day:'2-digit',month:'2-digit'}):''):'להעביר להנהלה';
+    li.classList.toggle('esc',!!inf.escalated);if(inf.escalated)escN++;
     nb.classList.toggle('has',!!inf.note);nb.querySelector('span').textContent=inf.note?'הערה':'הערות';
     if(document.activeElement!==ta)ta.value=inf.note||'';
     np.textContent=inf.note||'';np.hidden=!inf.note||!li.querySelector('.nt').hidden;
     li.querySelectorAll('tbody tr').forEach(tr=>{const m=!!marks[tr.dataset.k];tr.classList.toggle('ld',m);tr.querySelector('input').checked=m});
-    const okF=filter==='all'||(filter==='done')===c.allDone;
+    const okF=filter==='all'||(filter==='esc'?!!inf.escalated:(filter==='done')===c.allDone);
     const okQ=!q||(c.n+' '+c.id+' '+(c.ph||'')+' '+(inf.note||'')+' '+c.l.map(x=>x[1]+' '+x[2]).join(' ')).includes(q);
     li.hidden=!(okF&&okQ);if(!li.hidden)shown++;
-    list.appendChild(li);
   });
-  $('none').hidden=shown>0;
+  const cur=[...list.children].map(li=>li.dataset.id),want=order.map(c=>String(c.id));
+  if(cur.join('|')!==want.join('|'))want.forEach(id=>{const li=items.get(id);if(li)list.appendChild(li)});
+  $('none').hidden=shown>0;$('fEsc').textContent='להנהלה'+(escN?` (${escN})`:'');
   $('left').textContent=fmt(leftSum);$('leftN').textContent=`${openN} לקוחות עם יתרה פתוחה`;
   $('done').textContent=fmt(doneSum);$('doneN').textContent=`${linesDone} תנועות · ${custDone} לקוחות סגורים`;
   $('all').textContent=fmt(total);
@@ -253,7 +265,7 @@ function setMarks(keys,v){
 }
 function saveInfo(id,patch){
   const k=ikey(id);info[k]={...(info[k]||{}),...patch};const v=info[k];
-  save('express_info',{p_cust:k,p_note:v.note||null,p_called:!!v.called,p_called_at:v.calledAt||null});
+  save('express_info',{p_cust:k,p_note:v.note||null,p_called:!!v.called,p_called_at:v.calledAt||null,p_escalated:!!v.escalated,p_escalated_at:v.escalatedAt||null});
 }
 
 $('list').addEventListener('change',e=>{
@@ -266,6 +278,7 @@ const noteT={};
 $('list').addEventListener('click',e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;
   const li=b.closest('li.c'),id=li.dataset.id;
+  if(b.dataset.a==='esc'){const on=!(info[ikey(id)]||{}).escalated;saveInfo(id,{escalated:on,escalatedAt:on?Date.now():null});render()}
   if(b.dataset.a==='call'){const on=!(info[ikey(id)]||{}).called;saveInfo(id,{called:on,calledAt:on?Date.now():null});render()}
   if(b.dataset.a==='note'){const nt=li.querySelector('.nt'),open=nt.hidden;nt.hidden=!open;b.setAttribute('aria-expanded',open);render();if(open)nt.querySelector('textarea').focus()}
 });
