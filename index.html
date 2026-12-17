@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מעקב גביית חובות הפצות אקספרס</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="claude:search" content="רשימת מעקב גבייה של חובות לקוחות לפי דוח גיול חובות, עם סכום לכל לקוח וסך הכול. מסמנים כבוצע כל תנועה או לקוח שלם, והיתרה הפתוחה יורדת. אפשר להעלות דוח גיול חדש (PDF או Excel) שמחליף את הנתונים, לחפש, לסנן ולמיין. דומה לצ'קליסט גבייה או טבלת חייבים.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5b6670,#9aa6b1);--line:light-dark(#e3e7eb,#262d34);--card:light-dark(#f6f8fa,#171d23);--y:#ffd84a;--ok:light-dark(#1d7a4c,#5fd39a);--neg:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 60px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #2b6fd6;outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.btn{border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:10px;padding:0 16px;min-height:44px;cursor:pointer;font-weight:600}
+.btn.ghost{background:none;color:var(--ink);border-color:var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+header h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0 0 4px;font-weight:800}
+header p{margin:0;color:var(--mut)}
+.kpi{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:12px;margin:20px 0 10px}
+.kpi div{padding:14px 16px;border-radius:12px;background:var(--card)}
+.kpi div:first-child{background:var(--y);color:#101418}
+.kpi b{display:block;font-size:clamp(24px,4.5vw,38px);font-weight:800;line-height:1.1}
+.kpi span{font-size:14px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:6px 0 4px}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+.sub{font-size:14px;color:var(--mut);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#up{margin-top:14px;padding:14px 16px;border:2px solid var(--ink);border-radius:12px}
+#up[hidden]{display:none}
+#up h2{margin:0 0 6px;font-size:20px}
+#up p{margin:4px 0}
+#up .warn{color:var(--neg);font-size:14px}
+#up .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+@media(max-width:600px){.kpi{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.kpi div:first-child{grid-column:1/-1}}
+</style>
+<header>
+<div>
+<h1>מעקב גביית חובות הפצות אקספרס</h1>
+<p>גיול חובות נכון ל־<span id="asof"></span> · <span id="cnt"></span></p>
+</div>
+<button class="btn ghost" id="lock">נעילה</button>
+</header>
+<style>
+#gate{position:fixed;inset:0;z-index:9;background:var(--bg);display:grid;place-items:center;padding:16px}
+#gate[hidden]{display:none}
+#gate form{width:min(360px,100%);text-align:center}
+#gate h2{font-size:28px;line-height:1.1;margin:0 0 8px}
+#gate input{width:100%;font-size:28px;letter-spacing:.3em;text-align:center;padding:10px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);margin:14px 0 10px;direction:ltr}
+#gate .btn{width:100%}
+#gate .err{color:var(--neg);min-height:1.5em;margin:8px 0 0}
+</style>
+<div id="gate"><form id="gf"><h2>מעקב גביית חובות<br>הפצות אקספרס</h2><p>הכנס קוד גישה</p>
+<input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="קוד גישה" required>
+<button class="btn" type="submit" id="gb">כניסה</button><p class="err" id="gerr" aria-live="polite"></p></form></div>
+<section class="kpi">
+<div><span>נשאר לגבות</span><b class="num" id="left">—</b><span id="leftN"></span></div>
+<div><span>בוצע</span><b class="num" id="done" style="color:var(--ok)">—</b><span id="doneN"></span></div>
+<div><span>סה״כ בדוח</span><b class="num" id="all">—</b><span>סה״כ כללי</span></div>
+</section>
+<div class="bar"><i id="prog"></i></div>
+<div class="sub"><span id="pct"></span><span id="sync">מתחבר…</span></div>
+
+<style>
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 12px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:2}
+.tools input{flex:1 1 200px;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;padding:0 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.tools select{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;min-height:44px;font-size:16px}
+</style>
+<div class="tools">
+<input id="q" type="search" placeholder="חיפוש לקוח, מספר חשבון, טלפון או אסמכתא" aria-label="חיפוש">
+<div class="seg" role="group" aria-label="סינון">
+<button data-f="all" aria-pressed="true">הכל</button>
+<button data-f="open" aria-pressed="false">פתוחים</button>
+<button data-f="done" aria-pressed="false">סגורים</button>
+</div>
+<select id="sort" aria-label="מיון">
+<option value="rep">סדר הדוח</option>
+<option value="amt">יתרה – מהגבוהה</option>
+<option value="age">החוב הוותיק ביותר</option>
+</select>
+</div>
+
+<style>
+ul{list-style:none;margin:0;padding:0}
+li.c{border-bottom:1px solid var(--line)}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0}
+input[type=checkbox]{width:24px;height:24px;margin:10px;accent-color:var(--ok);cursor:pointer}
+.nm{font-weight:600;line-height:1.3}
+.meta{font-size:14px;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap}
+.meta .old{color:var(--neg)}
+.amt{font-weight:800;font-size:18px;text-align:left}
+.amt small{display:block;font-weight:400;font-size:13px;color:var(--mut);text-align:left}
+li.c.is-done .nm,li.c.is-done .amt{text-decoration:line-through;opacity:.5}
+li.c.neg .amt{color:var(--neg)}
+details{margin:0 54px 10px 0}
+summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:32px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:4px}
+td,th{padding:2px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:middle}
+th{font-weight:600;color:var(--mut);padding:6px}
+td:last-child,th:last-child{text-align:left}
+td:first-child{width:44px;padding:0}
+tr.ld td:not(:first-child){text-decoration:line-through;opacity:.5}
+.act{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.act button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:none;border-radius:999px;padding:0 12px;min-height:36px;font-size:14px;cursor:pointer}
+.act button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.act button[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+.act button.has{border-color:var(--ink);font-weight:600}
+.np{margin:4px 0 0;font-size:14px;color:var(--mut);white-space:pre-wrap;overflow-wrap:anywhere}
+.nt{margin:0 54px 10px 0}
+.nt textarea{width:100%;min-height:80px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.nt small{color:var(--mut)}
+@media(max-width:600px){.nt{margin-right:0}}
+.empty{padding:30px 0;text-align:center;color:var(--mut)}
+.foot{margin-top:24px;font-size:13px;color:var(--mut)}
+@media(max-width:600px){details{margin-right:0}td:nth-child(3),th:nth-child(3){display:none}}
+</style>
+<ul id="list"></ul>
+<p class="empty" id="none" hidden>אין לקוחות שמתאימים לחיפוש.</p>
+<p class="foot">הסימון ליד לקוח מסמן את כל התנועות שלו; אפשר גם לפתוח "תנועות" ולסמן כל שורה בנפרד. כשמגיע דוח גיול חדש הנתונים מוחלפים וסימוני התנועות מתאפסים; הערות וסימוני שיחה נשמרים לפי מספר הלקוח. הסימונים משותפים לכל מי שנכנס עם הקוד. יתרה שלילית היא יתרת זכות של הלקוח ואינה לגבייה.</p>
+</main>
+
+<script>
+{
+const API='https://ithxvqmbhbxulbddvbwa.supabase.co/rest/v1/rpc/';
+const KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml0aHh2cW1iaGJ4dWxiZGR2YndhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDg2NjE0ODcsImV4cCI6MjA2NDIzNzQ4N30.DGT6D1kCI6-Xy-SLpDG3VNkODeulLX3Me4vSxf1ZTxI';
+const TYPES={I:"חשבונית מס",C:"חשבונית זיכוי",R:"קבלה",S:"חשבונית ספק"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(n<-0.004?'-':'')+'₪'+Math.abs(n).toLocaleString('he-IL',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pd=s=>{const p=String(s).split('/').map(Number);let y=p[2]||0;if(y<100)y+=2000;return new Date(y,(p[1]||1)-1,p[0]||1)};
+const r2=n=>Math.round(n*100)/100;
+const ikey=id=>String(id).replace(/[^\w\u0590-\u05FF-]/g,'-');
+
+let PIN='',R=null,D=[],marks={},info={},filter='all',sortBy='rep',items=new Map(),busy=0;
+try{PIN=localStorage.getItem('express-pin')||''}catch(e){}
+
+async function rpc(fn,body){
+  const r=await fetch(API+fn,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({p_pin:PIN,...body})});
+  if(!r.ok)throw new Error('http '+r.status);
+  const j=await r.json();
+  if(j&&j.error==='pin'){lock('הקוד שגוי או שהגישה ננעלה זמנית. נסה שוב.');throw new Error('pin')}
+  return j;
+}
+function lock(msg){
+  PIN='';try{localStorage.removeItem('express-pin')}catch(e){}
+  $('gate').hidden=false;$('gerr').textContent=msg||'';$('pin').value='';$('pin').focus();
+}
+
+function apply(j){
+  const sameVer=R&&R.ver===j.ver;
+  if(!sameVer){
+    R={ver:j.ver,asOf:j.asOf};D=j.data;const ref=pd(j.asOf);
+    D.forEach((c,i)=>{
+      c.i=i;const seen={};
+      c.l.forEach(x=>{let k=(String(c.id)+'_'+String(x[1])).replace(/[^\w\u0590-\u05FF-]/g,'-');seen[k]=(seen[k]||0)+1;if(seen[k]>1)k+='_'+seen[k];x.k=k});
+      c.old=Math.max(0,...c.l.filter(x=>x[3]>0).map(x=>Math.round((ref-pd(x[0]))/864e5)));
+    });
+    $('asof').textContent=j.asOf;$('cnt').textContent=D.length+' לקוחות';
+  }
+  if(!busy){
+    marks={};(j.marks||[]).forEach(k=>marks[k]=1);
+    info={};Object.entries(j.info||{}).forEach(([k,v])=>info[k]=v);
+  }
+  if(!sameVer)build();else render();
+}
+async function refresh(){
+  if(!PIN)return;
+  try{const j=await rpc('express_load',{});apply(j);$('sync').textContent='מסונכרן ✓ '+new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})}
+  catch(e){if(e.message!=='pin')$('sync').textContent='אין חיבור – מנסה שוב…'}
+}
+
+function rowHTML(c){
+  const ph=c.ph?`<span>${esc(c.ph)}</span>`:'';
+  const old=c.old>0?`<span class="${c.old>180?'old':''}">החוב הוותיק: ${c.old} ימים</span>`:'';
+  const rows=c.l.map(x=>`<tr data-k="${esc(x.k)}"><td><input type="checkbox" aria-label="בוצע ${esc(x[1])}"></td><td class="num">${esc(x[0])}</td><td>${esc(TYPES[x[2]]||x[2])}</td><td class="num">${esc(x[1])}</td><td class="num">${fmt(x[3])}</td></tr>`).join('');
+  return `<li class="c" data-id="${esc(c.id)}">
+<div class="row"><input type="checkbox" class="cc" id="ck-${esc(c.id)}" aria-label="סיימתי עם ${esc(c.n)}">
+<div><label for="ck-${esc(c.id)}"><div class="nm">${esc(c.n)}</div><div class="meta"><span>חשבון ${esc(c.id)}</span>${ph}${old}</div></label>
+<div class="act"><button type="button" data-a="call" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg><span>סימון שיחה</span></button>
+<button type="button" data-a="note" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>הערות</span></button></div>
+<p class="np" hidden></p></div>
+<div class="amt"><span class="num rem"></span><small class="num of"></small></div></div>
+<div class="nt" hidden><textarea aria-label="הערות על ${esc(c.n)}" placeholder="למשל: הבטיח לשלם ביום ראשון"></textarea><small>נשמר אוטומטית</small></div>
+<details><summary>${c.l.length} תנועות</summary><div class="scroll"><table><thead><tr><th>בוצע</th><th>תאריך</th><th>סוג</th><th>אסמכתא</th><th>סכום</th></tr></thead><tbody>${rows}</tbody></table></div></details></li>`;
+}
+function build(){
+  const open=new Set([...document.querySelectorAll('li.c details[open]')].map(d=>d.closest('li').dataset.id));
+  $('list').innerHTML=D.map(rowHTML).join('');
+  items=new Map([...$('list').children].map(li=>[li.dataset.id,li]));
+  open.forEach(id=>{const li=items.get(id);if(li)li.querySelector('details').open=true});
+  render();
+}
+function render(){
+  const q=$('q').value.trim();
+  let leftSum=0,doneSum=0,total=0,custDone=0,openN=0,lines=0,linesDone=0;
+  D.forEach(c=>{
+    c.rem=0;let nd=0;
+    c.l.forEach(x=>{if(marks[x.k]){nd++;doneSum+=x[3]}else c.rem+=x[3];total+=x[3]});
+    c.rem=r2(c.rem);c.allDone=nd===c.l.length;c.some=nd>0&&!c.allDone;
+    lines+=c.l.length;linesDone+=nd;leftSum+=c.rem;
+    if(c.allDone)custDone++;else openN++;
+  });
+  const order=[...D].sort((a,b)=>sortBy==='amt'?b.rem-a.rem:sortBy==='age'?b.old-a.old:a.i-b.i);
+  let shown=0;const list=$('list');
+  order.forEach(c=>{
+    const li=items.get(String(c.id));if(!li)return;
+    li.classList.toggle('is-done',c.allDone);li.classList.toggle('neg',c.rem<0);
+    const cc=li.querySelector('.cc');cc.checked=c.allDone;cc.indeterminate=c.some;
+    li.querySelector('.rem').textContent=fmt(c.rem);
+    li.querySelector('.of').textContent=c.some?'מתוך '+fmt(c.t):(c.rem<0?'יתרת זכות':'');
+    const inf=info[ikey(c.id)]||{},cb=li.querySelector('[data-a=call]'),nb=li.querySelector('[data-a=note]'),ta=li.querySelector('textarea'),np=li.querySelector('.np');
+    cb.setAttribute('aria-pressed',!!inf.called);cb.querySelector('span').textContent=inf.called?'התקשרתי'+(inf.calledAt?' · '+new Date(inf.calledAt).toLocaleDateString('he-IL',{day:'2-digit',month:'2-digit'}):''):'סמן שיחה';
+    nb.classList.toggle('has',!!inf.note);nb.querySelector('span').textContent=inf.note?'הערה':'הערות';
+    if(document.activeElement!==ta)ta.value=inf.note||'';
+    np.textContent=inf.note||'';np.hidden=!inf.note||!li.querySelector('.nt').hidden;
+    li.querySelectorAll('tbody tr').forEach(tr=>{const m=!!marks[tr.dataset.k];tr.classList.toggle('ld',m);tr.querySelector('input').checked=m});
+    const okF=filter==='all'||(filter==='done')===c.allDone;
+    const okQ=!q||(c.n+' '+c.id+' '+(c.ph||'')+' '+(inf.note||'')+' '+c.l.map(x=>x[1]+' '+x[2]).join(' ')).includes(q);
+    li.hidden=!(okF&&okQ);if(!li.hidden)shown++;
+    list.appendChild(li);
+  });
+  $('none').hidden=shown>0;
+  $('left').textContent=fmt(leftSum);$('leftN').textContent=`${openN} לקוחות עם יתרה פתוחה`;
+  $('done').textContent=fmt(doneSum);$('doneN').textContent=`${linesDone} תנועות · ${custDone} לקוחות סגורים`;
+  $('all').textContent=fmt(total);
+  const p=lines?Math.round(linesDone/lines*100):0;
+  $('prog').style.width=p+'%';$('pct').textContent=`${linesDone} מתוך ${lines} תנועות סומנו כבוצע (${p}%)`;
+}
+
+async function save(fn,body){
+  busy++;$('sync').textContent='שומר…';
+  try{await rpc(fn,body);$('sync').textContent='נשמר ✓'}
+  catch(e){if(e.message!=='pin')$('sync').textContent='לא נשמר – בדוק חיבור ונסה שוב'}
+  finally{busy--}
+}
+function setMarks(keys,v){
+  if(!keys.length)return;
+  keys.forEach(k=>{if(v)marks[k]=1;else delete marks[k]});render();
+  save('express_mark',{p_ver:R.ver,p_keys:keys,p_done:v});
+}
+function saveInfo(id,patch){
+  const k=ikey(id);info[k]={...(info[k]||{}),...patch};const v=info[k];
+  save('express_info',{p_cust:k,p_note:v.note||null,p_called:!!v.called,p_called_at:v.calledAt||null});
+}
+
+$('list').addEventListener('change',e=>{
+  const li=e.target.closest('li.c');if(!li||e.target.type!=='checkbox')return;
+  const c=D.find(x=>String(x.id)===li.dataset.id);
+  if(e.target.classList.contains('cc')){const v=e.target.checked;setMarks(c.l.filter(x=>!!marks[x.k]!==v).map(x=>x.k),v)}
+  else{const tr=e.target.closest('tr');if(tr)setMarks([tr.dataset.k],e.target.checked)}
+});
+const noteT={};
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const li=b.closest('li.c'),id=li.dataset.id;
+  if(b.dataset.a==='call'){const on=!(info[ikey(id)]||{}).called;saveInfo(id,{called:on,calledAt:on?Date.now():null});render()}
+  if(b.dataset.a==='note'){const nt=li.querySelector('.nt'),open=nt.hidden;nt.hidden=!open;b.setAttribute('aria-expanded',open);render();if(open)nt.querySelector('textarea').focus()}
+});
+$('list').addEventListener('input',e=>{
+  if(e.target.tagName!=='TEXTAREA')return;const id=e.target.closest('li.c').dataset.id,v=e.target.value;
+  clearTimeout(noteT[id]);noteT[id]=setTimeout(()=>{saveInfo(id,{note:v});render()},800);
+});
+$('list').addEventListener('focusout',e=>{
+  if(e.target.tagName!=='TEXTAREA')return;const id=e.target.closest('li.c').dataset.id;
+  clearTimeout(noteT[id]);if(((info[ikey(id)]||{}).note||'')!==e.target.value)saveInfo(id,{note:e.target.value});setTimeout(render,0);
+});
+$('q').addEventListener('input',render);
+$('sort').addEventListener('change',e=>{sortBy=e.target.value;render()});
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{
+  filter=b.dataset.f;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));render();
+}));
+$('lock').addEventListener('click',()=>{D=[];R=null;$('list').innerHTML='';lock('')});
+
+$('gf').addEventListener('submit',async e=>{
+  e.preventDefault();$('gb').disabled=true;$('gerr').textContent='';
+  PIN=$('pin').value.trim();
+  try{const j=await rpc('express_load',{});try{localStorage.setItem('express-pin',PIN)}catch(e){}
+    $('gate').hidden=true;apply(j);$('sync').textContent='מסונכרן ✓'}
+  catch(err){if(err.message!=='pin'){$('gerr').textContent='אין חיבור לשרת. נסה שוב.';PIN=''}}
+  finally{$('gb').disabled=false}
+});
+
+if(PIN){$('gate').hidden=true;$('sync').textContent='טוען…';refresh()}else lock('');
+setInterval(()=>{if(!document.hidden&&PIN&&!busy&&!document.activeElement?.matches('textarea'))refresh()},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+}
+</script>
+</body>
+</html>
